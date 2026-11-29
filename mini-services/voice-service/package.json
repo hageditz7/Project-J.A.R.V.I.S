@@ -1,0 +1,9 @@
+{
+  "name": "voice-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JARVIS live voice service — Deepgram streaming STT proxy + Aura-2 TTS streaming",
+  "scripts": {
+    "dev": "bun --hot index.ts"
+  }
+}
