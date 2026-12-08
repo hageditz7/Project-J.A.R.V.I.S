@@ -49,7 +49,34 @@ export async function POST(req: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(new Uint8Array(arrayBuffer));
 
-    // ---- Groq Whisper (preferred when GROQ_API_KEY is configured) ----
+    // ---- Fish Audio speech-to-text (preferred when FISH_API_KEY is configured) ----
+    if (process.env.FISH_API_KEY) {
+      try {
+        const upload = new FormData();
+        upload.append("audio", new Blob([buffer], { type: file.type || "audio/wav" }), file.name || "speech.wav");
+        upload.append("ignore_timestamps", "true");
+        upload.append("tag_audio_events", "false");
+        const response = await fetch("https://api.fish.audio/v1/asr", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${process.env.FISH_API_KEY}`,
+            model: process.env.FISH_ASR_MODEL || "transcribe-2-pro",
+          },
+          body: upload,
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const transcript = (await response.json()) as { text?: string };
+          return NextResponse.json({ text: (transcript.text ?? "").trim(), engine: "fish-audio" });
+        }
+        const detail = await response.text().catch(() => "");
+        console.error("[api/asr] Fish Audio failure:", response.status, detail.slice(0, 400));
+      } catch (error) {
+        console.error("[api/asr] Fish Audio request failed; trying fallback:", error);
+      }
+    }
+
+    // ---- Groq Whisper fallback (when configured) ----
     if (process.env.GROQ_API_KEY && process.env.GROQ_STT_ENABLED === "true") {
       try {
         const audio = new Blob([buffer], { type: file.type || "audio/wav" });
