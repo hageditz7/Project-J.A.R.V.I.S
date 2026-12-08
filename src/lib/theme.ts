@@ -2,12 +2,12 @@
 // CSS-side theming lives in globals.css via [data-theme] attributes.
 // This module carries the WebGL-side palette used by the 3D core.
 
-export type AppTheme = "orange" | "blue";
+export type AppTheme = "orange" | "blue" | "red";
 
-export const THEMES: AppTheme[] = ["orange", "blue"];
+export const THEMES: AppTheme[] = ["orange", "blue", "red"];
 
 export function isAppTheme(v: unknown): v is AppTheme {
-  return v === "orange" || v === "blue";
+  return v === "orange" || v === "blue" || v === "red";
 }
 
 /** Palette for the 3D core (hex strings — cheap to construct THREE.Color from). */
@@ -30,6 +30,12 @@ export const CORE_PALETTES: Record<AppTheme, CorePalette> = {
     mid: "#3fa4ff",
     bright: "#bfe0ff",
     halo: "#5fb0ff",
+  },
+  red: {
+    deep: "#8b001b",
+    mid: "#ff244f",
+    bright: "#ff9aad",
+    halo: "#ff1744",
   },
 };
 
