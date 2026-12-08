@@ -70,10 +70,10 @@ export async function speakBrowserText(
   rate = 1,
   signal?: AbortSignal,
 ): Promise<void> {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return Promise.reject(new Error("Browser speech synthesis is not supported"));
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Audio playback is not available outside the browser"));
   }
-  window.speechSynthesis.cancel();
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 
   try {
     const response = await fetch("/api/tts", {
@@ -98,6 +98,9 @@ export async function speakBrowserText(
   }
 
   if (signal?.aborted) return;
+  if (!( "speechSynthesis" in window)) {
+    throw new Error("Server voice unavailable and browser speech synthesis is unsupported");
+  }
   await new Promise<void>((resolve, reject) => {
     const utterance = new SpeechSynthesisUtterance(text);
     activeUtterance = utterance;
