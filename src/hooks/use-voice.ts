@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audioBus, resetAudioBus, WAVE_BINS } from "@/lib/audio-bus";
-import { cancelBrowserSpeech, speakBrowserText } from "@/lib/browser-tts";
+import { cancelBrowserSpeech, speakBrowserText, primeSpeechAudio } from "@/lib/browser-tts";
 import { useJarvisStore } from "@/store/jarvis-store";
 
 /** Split text into TTS-sized chunks at sentence boundaries. */
@@ -168,6 +168,7 @@ export function useVoice() {
   // ------------------------------------------------------------------
   const startListening = useCallback(async () => {
     if (!isSupported || isRecording || startingRef.current) return;
+    primeSpeechAudio();
     startingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
