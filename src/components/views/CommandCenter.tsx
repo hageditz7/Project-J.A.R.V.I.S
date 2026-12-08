@@ -24,6 +24,7 @@ import { StateChip, WaveformBars } from "@/components/hud/indicators";
 import { ActivityPanel, ApprovalsPanel } from "@/components/hud/panels";
 import { WorkflowMonitor } from "@/components/hud/WorkflowMonitor";
 import { HandGestureController } from "@/components/hud/HandGestureController";
+import { HologramStage } from "@/components/hud/HologramStage";
 import { useVoice } from "@/hooks/use-voice";
 import { useLiveVoice } from "@/hooks/use-live-voice";
 import { useJarvisStore } from "@/store/jarvis-store";
@@ -213,6 +214,21 @@ export default function CommandCenter() {
     async (rawText: string, viaVoice: VoiceMode = false) => {
       const text = rawText.trim();
       if (!text || streamingRef.current) return;
+
+      // Route simple "show/open/display a model" commands to the local 3D stage.
+      // This is a visual command only; it does not launch external applications.
+      const visualCommands: Array<[RegExp, "tesseract" | "chair" | "table" | "tree" | "tv" | "phone"]> = [
+        [/\\b(tesseract|teseract|hypercube|4d cube|cube)\\b/i, "tesseract"],
+        [/\\bchair\\b/i, "chair"],
+        [/\\btable\\b/i, "table"],
+        [/\\b(tree|pine tree|oak)\\b/i, "tree"],
+        [/\\b(tv|television)\\b/i, "tv"],
+        [/\\b(phone|smartphone|mobile)\\b/i, "phone"],
+      ];
+      if (/\\b(show|display|render|project|open|visuali[sz]e)\\b/i.test(text)) {
+        const match = visualCommands.find(([pattern]) => pattern.test(text));
+        if (match) window.dispatchEvent(new CustomEvent("jarvis-show-model", { detail: { model: match[1] } }));
+      }
       streamingRef.current = true;
       setInput("");
       setTranscriptOpen(true);
@@ -431,6 +447,7 @@ export default function CommandCenter() {
   return (
     <div className="relative h-full w-full overflow-hidden">
       <HandGestureController />
+      <HologramStage />
       {/* ---------------- the core IS the stage ---------------- */}
       <div className="absolute inset-x-0 bottom-[160px] top-12 flex items-center justify-center">
         <div className="pointer-events-none absolute inset-0 core-radial" />
