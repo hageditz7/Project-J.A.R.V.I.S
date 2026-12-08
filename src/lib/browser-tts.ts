@@ -1,6 +1,8 @@
 "use client";
 
 let activeUtterance: SpeechSynthesisUtterance | null = null;
+let activeAudio: HTMLAudioElement | null = null;
+let activeAudioUrl: string | null = null;
 
 /** Pick a British English system voice, preferring commonly masculine names when available. */
 export function getBritishVoice(): SpeechSynthesisVoice | null {
@@ -13,8 +15,57 @@ export function getBritishVoice(): SpeechSynthesisVoice | null {
   return preferred ?? british[0] ?? voices.find((voice) => /^en/i.test(voice.lang)) ?? null;
 }
 
-/** Speak locally through the browser's speech engine. Audio never leaves the device. */
-export function speakBrowserText(
+function playAudioBlob(blob: Blob, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    activeAudio = audio;
+    activeAudioUrl = url;
+    let settled = false;
+
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      audio.onended = null;
+      audio.onerror = null;
+      signal?.removeEventListener("abort", onAbort);
+      if (activeAudio === audio) activeAudio = null;
+      if (activeAudioUrl === url) activeAudioUrl = null;
+      URL.revokeObjectURL(url);
+    };
+    const onAbort = () => {
+      audio.pause();
+      audio.removeAttribute("src");
+      cleanup();
+      resolve();
+    };
+
+    audio.onended = () => {
+      cleanup();
+      resolve();
+    };
+    audio.onerror = () => {
+      cleanup();
+      reject(new Error("Generated audio could not be played"));
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    void audio.play().catch((error) => {
+      cleanup();
+      reject(error);
+    });
+  });
+}
+
+/**
+ * Use the server-side TTS provider (Fish Audio when configured, otherwise the
+ * app's existing provider). Fall back to the browser voice if the API is not
+ * configured or unavailable. API credentials never enter the browser.
+ */
+export async function speakBrowserText(
   text: string,
   rate = 1,
   signal?: AbortSignal,
@@ -23,7 +74,31 @@ export function speakBrowserText(
     return Promise.reject(new Error("Browser speech synthesis is not supported"));
   }
   window.speechSynthesis.cancel();
-  return new Promise((resolve, reject) => {
+
+  try {
+    const response = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, speed: Math.min(2, Math.max(0.5, rate)) }),
+      signal,
+      cache: "no-store",
+    });
+    if (response.ok) {
+      const blob = await response.blob();
+      if (blob.size > 0 && !signal?.aborted) {
+        await playAudioBlob(blob, signal);
+        return;
+      }
+    } else {
+      console.warn("[voice] server TTS unavailable; using browser voice");
+    }
+  } catch (error) {
+    if (signal?.aborted || (error as Error)?.name === "AbortError") return;
+    console.warn("[voice] server TTS failed; using browser voice:", error);
+  }
+
+  if (signal?.aborted) return;
+  await new Promise<void>((resolve, reject) => {
     const utterance = new SpeechSynthesisUtterance(text);
     activeUtterance = utterance;
     utterance.lang = "en-GB";
@@ -62,6 +137,16 @@ export function speakBrowserText(
 export function cancelBrowserSpeech(): void {
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
+  }
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio.removeAttribute("src");
+    activeAudio.load();
+    activeAudio = null;
+  }
+  if (activeAudioUrl) {
+    URL.revokeObjectURL(activeAudioUrl);
+    activeAudioUrl = null;
   }
   activeUtterance = null;
 }
