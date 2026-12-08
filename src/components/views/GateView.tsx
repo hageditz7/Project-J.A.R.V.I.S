@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import { Ghost, Loader2, LogIn, Mail, User, LockKeyhole, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { JarvisCore } from "@/components/jarvis";
@@ -126,10 +127,11 @@ export default function GateView() {
         ))}
       </div>
 
-      {/* wordmark */}
-      <h1 className="pointer-events-none absolute left-1/2 top-6 z-10 -translate-x-1/2 font-display text-sm font-bold tracking-[0.55em] text-glow text-holo-bright">
-        JARVIS
-      </h1>
+      {/* custom hologram logo */}
+      <div className="pointer-events-none absolute left-1/2 top-4 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5">
+        <Image src="/jarvis-logo.jpg" alt="JARVIS hologram logo" width={88} height={88} priority className="h-16 w-16 rounded-full object-cover opacity-95 drop-shadow-[0_0_18px_rgba(255,160,45,0.35)] sm:h-20 sm:w-20" />
+        <span className="font-display text-[10px] font-bold tracking-[0.5em] text-glow text-holo-bright">JARVIS</span>
+      </div>
 
       {/* auth card */}
       <div className="relative z-20 flex shrink-0 justify-center px-4 pb-6 sm:pb-10">
