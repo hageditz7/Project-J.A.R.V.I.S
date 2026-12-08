@@ -5,13 +5,14 @@ import { logActivity } from "@/lib/activity";
 export async function POST() {
   try {
     const user = await getSessionUser();
+    if (user) await logActivity(user.id, "auth", "Session closed");
     await clearSessionCookie();
-    if (user) {
-      await logActivity(user.id, "auth", "Session closed");
-    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[auth/logout]", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Internal server error" },
+      { status: 500 },
+    );
   }
 }
