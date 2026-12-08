@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Image from "next/image";
+import { BrandLogo } from "@/components/BrandLogo";
 import {
   Blocks,
   ChevronDown,
@@ -52,20 +52,7 @@ const VIEW_TITLE: Record<AppView, string> = {
 };
 
 function CoreMark({ compact = false }: { compact?: boolean }) {
-  return (
-    <Image
-      src="/jarvis-logo.jpg"
-      alt="J.A.R.V.I.S emblem"
-      width={compact ? 40 : 48}
-      height={compact ? 40 : 48}
-      priority
-      unoptimized
-      className={cn(
-        "shrink-0 rounded-full object-contain drop-shadow-[0_0_14px_rgba(255,160,45,0.42)]",
-        compact ? "h-8 w-8 sm:h-9 sm:w-9" : "h-9 w-9"
-      )}
-    />
-  );
+  return <BrandLogo compact={compact} />;
 }
 
 export default function AppShell() {
