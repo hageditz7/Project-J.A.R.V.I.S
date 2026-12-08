@@ -218,14 +218,14 @@ export default function CommandCenter() {
       // Route simple "show/open/display a model" commands to the local 3D stage.
       // This is a visual command only; it does not launch external applications.
       const visualCommands: Array<[RegExp, "tesseract" | "chair" | "table" | "tree" | "tv" | "phone"]> = [
-        [/\\b(tesseract|teseract|hypercube|4d cube|cube)\\b/i, "tesseract"],
-        [/\\bchair\\b/i, "chair"],
-        [/\\btable\\b/i, "table"],
-        [/\\b(tree|pine tree|oak)\\b/i, "tree"],
-        [/\\b(tv|television)\\b/i, "tv"],
-        [/\\b(phone|smartphone|mobile)\\b/i, "phone"],
+        [/\b(tesseract|teseract|hypercube|4d cube|cube)\b/i, "tesseract"],
+        [/\bchair\b/i, "chair"],
+        [/\btable\b/i, "table"],
+        [/\b(tree|pine tree|oak)\b/i, "tree"],
+        [/\b(tv|television)\b/i, "tv"],
+        [/\b(phone|smartphone|mobile)\b/i, "phone"],
       ];
-      if (/\\b(show|display|render|project|open|visuali[sz]e)\\b/i.test(text)) {
+      if (/\b(show|display|render|project|open|visuali[sz]e)\b/i.test(text)) {
         const match = visualCommands.find(([pattern]) => pattern.test(text));
         if (match) window.dispatchEvent(new CustomEvent("jarvis-show-model", { detail: { model: match[1] } }));
       }
