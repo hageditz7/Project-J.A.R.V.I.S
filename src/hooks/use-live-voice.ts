@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audioBus, resetAudioBus, WAVE_BINS } from "@/lib/audio-bus";
 import { splitForSpeech, speakableText } from "@/lib/speech-text";
+import { speakBrowserText, cancelBrowserSpeech } from "@/lib/browser-tts";
 
 /**
  * useLiveVoice — Gemini-Live-style continuous voice conversation,
@@ -345,6 +346,7 @@ export function useLiveVoice({ onUtterance, getVoice, getSpeed }: LiveVoiceOptio
     abortsRef.current.clear();
     const el = audioElRef.current;
     if (el) el.pause();
+    cancelBrowserSpeech();
     playingRef.current = false;
     ttsQueuedRef.current = 0;
     ttsActiveRef.current = 0;
@@ -362,84 +364,49 @@ export function useLiveVoice({ onUtterance, getVoice, getSpeed }: LiveVoiceOptio
   /** Stop TTS playback immediately (barge-in / cancel). Public API. */
   const stopSpeaking = stopSpeakingInternal;
 
-  /** Play one prefetched TTS chunk; resolves when it finished (or was cut). */
+  /** Play a chunk through the browser's local British English voice. */
   const playChunk = useCallback(
-    (fetchP: Promise<Blob>, gen: number, abort: AbortController) => {
-      return fetchP
-        .then(async (blob) => {
-          if (gen !== speakGenRef.current || abort.signal.aborted) return;
-          ttsActiveRef.current++;
-          playingRef.current = true;
-          if (ttsUrlRef.current) URL.revokeObjectURL(ttsUrlRef.current);
-          const url = URL.createObjectURL(blob);
-          ttsUrlRef.current = url;
-          const el = ensureAudioEl();
-          el.src = url;
-          // speed is applied server-side by z-ai; keep local rate neutral
-          el.playbackRate = 1;
-          await new Promise<void>((resolve) => {
-            const done = () => {
-              el.removeEventListener("ended", done);
-              el.removeEventListener("error", done);
-              resolve();
-            };
-            el.addEventListener("ended", done);
-            el.addEventListener("error", done);
-            void el.play().catch(done);
-          });
-          if (ttsUrlRef.current === url) ttsUrlRef.current = null;
-          URL.revokeObjectURL(url);
-        })
-        .catch(() => {
-          if (!abort.signal.aborted) {
-            setLinkError("Voice synthesis hiccup — continuing");
-          }
+    (chunk: string, speed: number, gen: number, abort: AbortController) => {
+      if (gen !== speakGenRef.current || abort.signal.aborted) {
+        ttsQueuedRef.current = Math.max(0, ttsQueuedRef.current - 1);
+        checkIdle();
+        return Promise.resolve();
+      }
+      ttsActiveRef.current++;
+      playingRef.current = true;
+      return speakBrowserText(chunk, speed, abort.signal)
+        .catch((error) => {
+          if (!abort.signal.aborted) setLinkError((error as Error)?.message || "Browser voice unavailable");
         })
         .finally(() => {
           ttsActiveRef.current = Math.max(0, ttsActiveRef.current - 1);
           ttsQueuedRef.current = Math.max(0, ttsQueuedRef.current - 1);
-          if (ttsQueuedRef.current === 0 && ttsActiveRef.current === 0) {
-            playingRef.current = false;
-          }
+          if (ttsQueuedRef.current === 0 && ttsActiveRef.current === 0) playingRef.current = false;
           checkIdle();
         });
     },
-    [checkIdle, ensureAudioEl],
+    [checkIdle],
   );
 
-  /** Enqueue text to be spoken. Returns immediately. */
+  /** Enqueue text to be spoken locally. Returns immediately. */
   const speak = useCallback(
     (rawText: string) => {
       const text = speakableText(rawText);
-      if (!text) return;
-      if (statusRef.current === "off") return;
+      if (!text || statusRef.current === "off") return;
       const chunks = splitForSpeech(text, 900);
       if (chunks.length === 0) return;
-
       transition("speaking");
       const gen = speakGenRef.current;
-      const voice = getVoice?.() ?? "jam";
       const speed = getSpeed?.() ?? 1;
+      void getVoice?.();
       const abort = new AbortController();
       abortsRef.current.add(abort);
-
       let chain: Promise<void> = Promise.resolve();
       for (const chunk of chunks) {
         ttsQueuedRef.current++;
-        const fetchP = fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: chunk, speed, voice }),
-          signal: abort.signal,
-        }).then((res) => {
-          if (!res.ok) throw new Error("tts failed");
-          return res.blob();
-        });
-        chain = chain.then(() => playChunk(fetchP, gen, abort));
+        chain = chain.then(() => playChunk(chunk, speed, gen, abort));
       }
-      void chain.finally(() => {
-        abortsRef.current.delete(abort);
-      });
+      void chain.finally(() => abortsRef.current.delete(abort));
     },
     [getSpeed, getVoice, playChunk, transition],
   );
