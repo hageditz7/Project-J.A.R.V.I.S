@@ -217,15 +217,15 @@ export default function CommandCenter() {
       if (!text || streamingRef.current) return;
 
       // Natural-language appearance commands are handled locally and instantly.
-      const seriousMode = /\\b(serious mode|serious|stealth mode|red alert mode)\\b/i.test(text);
-      const coolMode = /\\b(cooler jarvis|cool mode|avengers mode|arc reactor mode|blue mode)\\b/i.test(text);
+      const seriousMode = /\b(serious mode|serious|stealth mode|red alert mode)\b/i.test(text);
+      const coolMode = /\b(cooler jarvis|cool mode|avengers mode|arc reactor mode|blue mode)\b/i.test(text);
       if (seriousMode) {
         useJarvisStore.getState().setTheme("red");
         toast.info("Serious mode engaged.");
       } else if (coolMode) {
         useJarvisStore.getState().setTheme("blue");
         toast.info("Arc Reactor mode engaged.");
-      } else if (/\\b(classic mode|iron man mode|gold mode|orange mode)\\b/i.test(text)) {
+      } else if (/\b(classic mode|iron man mode|gold mode|orange mode)\b/i.test(text)) {
         useJarvisStore.getState().setTheme("orange");
         toast.info("Classic JARVIS theme restored.");
       }
@@ -239,8 +239,9 @@ export default function CommandCenter() {
         [/\b(tree|pine tree|oak)\b/i, "tree"],
         [/\b(tv|television)\b/i, "tv"],
         [/\b(phone|smartphone|mobile)\b/i, "phone"],
+        [/\b(avengers tower|stark tower|avengers headquarters)\b/i, "avengers-tower"],
       ];
-      if (/\b(show|display|render|project|open|visuali[sz]e)\b/i.test(text)) {
+      if (/\b(show|display|render|project|open|visuali[sz]e|summon|bring up)\b/i.test(text)) {
         const match = visualCommands.find(([pattern]) => pattern.test(text));
         if (match) window.dispatchEvent(new CustomEvent("jarvis-show-model", { detail: { model: match[1] } }));
       }
