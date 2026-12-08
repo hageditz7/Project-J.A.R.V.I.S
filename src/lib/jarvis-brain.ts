@@ -35,7 +35,31 @@ export function extractJson(text: string): unknown {
   }
 }
 
+async function groqRequest(messages: LLMMessage[], stream = false): Promise<Response> {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new Error("GROQ_API_KEY is not configured");
+  return fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+      messages,
+      stream,
+    }),
+    cache: "no-store",
+  });
+}
+
 async function complete(messages: LLMMessage[]): Promise<string> {
+  if (process.env.GROQ_API_KEY) {
+    const response = await groqRequest(messages);
+    if (!response.ok) throw new Error("Groq request failed (" + response.status + "): " + await response.text());
+    const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+    return data.choices?.[0]?.message?.content ?? "";
+  }
   const zai = await getZAI();
   const completion = (await zai.chat.completions.create({
     messages,
@@ -53,6 +77,41 @@ export async function streamChat(
   messages: LLMMessage[],
   onDelta: (text: string) => void
 ): Promise<string> {
+  if (process.env.GROQ_API_KEY) {
+    const response = await groqRequest(messages, true);
+    if (!response.ok || !response.body) {
+      throw new Error("Groq streaming request failed (" + response.status + "): " + await response.text());
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let full = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === "[DONE]") continue;
+        try {
+          const json = JSON.parse(payload) as { choices?: { delta?: { content?: string } }[] };
+          const delta = json.choices?.[0]?.delta?.content ?? "";
+          if (delta) {
+            full += delta;
+            onDelta(delta);
+          }
+        } catch {
+          // Ignore incomplete SSE frames.
+        }
+      }
+    }
+    return full;
+  }
+
   const zai = await getZAI();
   const result = (await zai.chat.completions.create({
     messages,
