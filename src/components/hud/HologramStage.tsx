@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Box, RotateCcw, X } from "lucide-react";
 
-type ModelName = "tesseract" | "chair" | "table" | "tree" | "tv" | "phone";
+type ModelName = "tesseract" | "chair" | "table" | "tree" | "tv" | "phone" | "avengers-tower";
 const LABELS: Record<ModelName, string> = {
   tesseract: "Tesseract",
   chair: "Chair",
@@ -12,6 +12,7 @@ const LABELS: Record<ModelName, string> = {
   tree: "Tree",
   tv: "Television",
   phone: "Smartphone",
+  "avengers-tower": "Avengers Tower",
 };
 
 function makeModel(kind: ModelName) {
@@ -65,6 +66,24 @@ function makeModel(kind: ModelName) {
     box([0, 0.2, 0.095], [2.32, 1.36, 0.035], pale);
     box([0, -0.72, 0], [0.18, 0.42, 0.18], dark);
     box([0, -0.95, 0], [0.9, 0.1, 0.5], dark);
+  } else if (kind === "avengers-tower") {
+    const glass = new THREE.MeshStandardMaterial({ color: 0x183b58, metalness: 0.82, roughness: 0.18, emissive: 0x062b52, emissiveIntensity: 0.65 });
+    const edge = new THREE.MeshBasicMaterial({ color: 0x43c8ff, wireframe: true, transparent: true, opacity: 0.72 });
+    box([0, 0.15, 0], [1.8, 3.8, 1.25], glass);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 1.5, 8), glass);
+    upper.position.y = 2.75; root.add(upper);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.65, 8), blue);
+    spire.position.y = 4.25; root.add(spire);
+    const outline = new THREE.Mesh(new THREE.BoxGeometry(1.84, 3.84, 1.29), edge);
+    outline.position.y = 0.15; root.add(outline);
+    for (let y = -1.35; y <= 1.65; y += 0.6) {
+      for (let x of [-0.58, 0, 0.58]) {
+        const windowLight = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.025), new THREE.MeshBasicMaterial({ color: 0x80dcff }));
+        windowLight.position.set(x, y, 0.64); root.add(windowLight);
+      }
+    }
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 0.12, 48), dark);
+    base.position.y = -1.9; root.add(base);
   } else {
     box([0, 0, 0], [1.05, 1.95, 0.13], dark);
     box([0, 0, 0.08], [0.91, 1.77, 0.025], pale);
