@@ -176,7 +176,9 @@ export default function AppShell() {
                     "h-3.5 w-3.5 rounded-full border transition",
                     t === "orange"
                       ? "border-ember/60 bg-[radial-gradient(circle,#ffb454,#ff6b1a)]"
-                      : "border-holo-deep/60 bg-[radial-gradient(circle,#a8d4ff,#1560ff)]",
+                      : t === "blue"
+                        ? "border-holo-deep/60 bg-[radial-gradient(circle,#a8d4ff,#1560ff)]"
+                        : "border-red-400/60 bg-[radial-gradient(circle,#ff9aad,#d60032)]",
                     theme === t
                       ? "scale-110 shadow-[0_0_8px_var(--holo)] ring-1 ring-holo/70"
                       : "opacity-40 hover:opacity-90"
