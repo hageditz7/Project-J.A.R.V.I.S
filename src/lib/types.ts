@@ -60,10 +60,7 @@ export interface MessageMeta {
 
 /** z-ai voice catalog (free, built-in, no API key) — JARVIS persona names kept for the UI. */
 export const TTS_VOICES = [
-  { id: "jam", label: "Orion", description: "Confident British male" },
-  { id: "kazi", label: "Helios", description: "Warm male" },
-  { id: "tongtong", label: "Asteria", description: "Clear female" },
-  { id: "chuichui", label: "Thalia", description: "Expressive female" },
+  { id: "jam", label: "British English", description: "Best available en-GB system voice" },
 ] as const;
 
 export type TtsVoiceId = (typeof TTS_VOICES)[number]["id"];
