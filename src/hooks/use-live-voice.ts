@@ -34,13 +34,13 @@ const FRAME_SAMPLES = 1024; // 64ms @ 16kHz
 const FRAME_MS = 64;
 
 // --- VAD tuning ---
-const START_RMS = 0.018; // speech starts above this energy
-const END_RMS = 0.01; // speech ends below this energy
-const BARGE_RMS = 0.045; // sustained loud mic while JARVIS speaks → interrupt
+const START_RMS = 0.011; // speech starts above this energy
+const END_RMS = 0.006; // speech ends below this energy
+const BARGE_RMS = 0.032; // sustained loud mic while JARVIS speaks → interrupt
 const START_FRAMES = 2; // ~128ms above start threshold → speech began
 const QUIET_FRAMES = 14; // ~900ms below end threshold → user finished
 const BARGE_FRAMES = 5; // ~320ms loud while speaking → barge-in
-const MIN_SPEECH_MS = 300; // discard shorter blips (clicks, breaths)
+const MIN_SPEECH_MS = 240; // discard shorter blips (clicks, breaths)
 const MAX_UTTERANCE_MS = 20000; // hard cap per utterance
 const PREROLL_FRAMES = 8; // ~512ms kept before speech starts (no clipped words)
 
