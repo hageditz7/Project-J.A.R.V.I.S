@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audioBus, resetAudioBus, WAVE_BINS } from "@/lib/audio-bus";
+import { cancelBrowserSpeech, speakBrowserText } from "@/lib/browser-tts";
 import { useJarvisStore } from "@/store/jarvis-store";
 
 /** Split text into TTS-sized chunks at sentence boundaries. */
@@ -272,6 +273,7 @@ export function useVoice() {
   const stopSpeaking = useCallback(() => {
     speakTokenRef.current++; // invalidate any ongoing speak() loop
     ttsAbortRef.current?.abort();
+    cancelBrowserSpeech();
     ttsAbortRef.current = null;
     if (audioElRef.current) {
       audioElRef.current.pause();
@@ -294,58 +296,21 @@ export function useVoice() {
     async (text: string, speed = 1, voice?: string): Promise<boolean> => {
       const trimmed = text.trim();
       if (!trimmed) return true;
+      void voice;
       const token = ++speakTokenRef.current;
       stopMeterLoop();
       setIsSpeaking(true);
       setJarvisState("speaking");
-
       try {
-        const { el, analyser } = ensureTtsChain();
-        if (ttsCtxRef.current?.state === "suspended") {
-          await ttsCtxRef.current.resume();
-        }
-        const chunks = chunkText(trimmed);
-        for (const chunk of chunks) {
+        for (const chunk of chunkText(trimmed)) {
           if (speakTokenRef.current !== token) return false;
           const abort = new AbortController();
           ttsAbortRef.current = abort;
-          const res = await fetch("/api/tts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: chunk, speed, voice }),
-            signal: abort.signal,
-          });
-          if (!res.ok) throw new Error("Voice synthesis failed");
-          const blob = await res.blob();
-          if (ttsUrlRef.current) URL.revokeObjectURL(ttsUrlRef.current);
-          const url = URL.createObjectURL(blob);
-          ttsUrlRef.current = url;
-          el.src = url;
-          // speed is applied server-side by z-ai; keep local rate neutral
-          el.playbackRate = 1;
-          startMeterLoop(analyser, "tts");
-          await new Promise<void>((resolve, reject) => {
-            const onEnd = () => {
-              el.removeEventListener("ended", onEnd);
-              el.removeEventListener("error", onError);
-              resolve();
-            };
-            const onError = () => {
-              el.removeEventListener("ended", onEnd);
-              el.removeEventListener("error", onError);
-              reject(new Error("Audio playback failed"));
-            };
-            el.addEventListener("ended", onEnd);
-            el.addEventListener("error", onError);
-            void el.play().catch(reject);
-          });
+          await speakBrowserText(chunk, speed, abort.signal);
         }
         return speakTokenRef.current === token;
       } catch (error) {
-        // AbortError = user interrupted; anything else is a real fault
-        if ((error as Error)?.name !== "AbortError") {
-          console.error("[voice] TTS failed:", error);
-        }
+        if ((error as Error)?.name !== "AbortError") console.error("[voice] browser TTS failed:", error);
         return false;
       } finally {
         if (speakTokenRef.current === token) {
@@ -355,7 +320,7 @@ export function useVoice() {
         }
       }
     },
-    [ensureTtsChain, setJarvisState, startMeterLoop, stopMeterLoop]
+    [setJarvisState, stopMeterLoop]
   );
 
   // cleanup on unmount
