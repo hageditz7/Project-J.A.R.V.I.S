@@ -170,16 +170,16 @@ export function HologramStage() {
 
   if (!model) return null;
   return (
-    <section className="absolute inset-x-3 top-16 bottom-28 z-[15] overflow-hidden rounded-3xl border border-sky-300/25 bg-[#06101d]/75 shadow-[0_0_70px_rgba(20,145,255,0.16)] backdrop-blur-xl md:inset-x-[12%] md:top-20 md:bottom-28">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(23,119,205,.20),transparent_65%)]" />
-      <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full border border-sky-300/20 bg-slate-950/65 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-sky-100">
+    <section className="pointer-events-none absolute inset-x-0 bottom-[160px] top-12 z-[5] overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_48%,rgba(53,163,255,.10),transparent_58%)]" />
+      <div className="glass clip-corner-sm pointer-events-auto absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5 font-tech text-[10px] uppercase tracking-[0.2em] text-holo/90">
         <Box className="h-3.5 w-3.5" /> Holographic projection · {label}
       </div>
-      <div ref={host} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
-      <div className="absolute bottom-4 left-4 z-10 rounded-full border border-sky-300/15 bg-slate-950/60 px-3 py-1.5 text-[10px] text-sky-100/65">Pinch both hands · move to rotate · spread to scale · drag with mouse</div>
-      <div className="absolute right-3 top-3 z-20 flex gap-2">
-        <button onClick={() => { if (modelRef.current) { modelRef.current.rotation.set(0,0,0); modelRef.current.scale.setScalar(1); } }} className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-200/20 bg-slate-950/70 text-sky-100 hover:bg-sky-900/60" aria-label="Reset model"><RotateCcw className="h-4 w-4"/></button>
-        <button onClick={() => setModel(null)} className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-200/20 bg-slate-950/70 text-sky-100 hover:bg-sky-900/60" aria-label="Close model"><X className="h-4 w-4"/></button>
+      <div ref={host} className="pointer-events-auto absolute inset-0 cursor-grab active:cursor-grabbing" />
+      <div className="glass pointer-events-none absolute bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full px-3 py-1.5 font-tech text-[9px] uppercase tracking-[0.12em] text-holo/65">One hand: pinch + move · closer/farther to zoom · mouse drag also works</div>
+      <div className="pointer-events-auto absolute right-3 top-3 z-20 flex gap-2">
+        <button onClick={() => { if (modelRef.current) { modelRef.current.rotation.set(0,0,0); modelRef.current.scale.setScalar(1); } }} className="flex h-9 w-9 items-center justify-center glass border border-holo/20 text-holo/90 hover:bg-holo/10" aria-label="Reset model"><RotateCcw className="h-4 w-4"/></button>
+        <button onClick={() => setModel(null)} className="flex h-9 w-9 items-center justify-center glass border border-holo/20 text-holo/90 hover:bg-holo/10" aria-label="Close model"><X className="h-4 w-4"/></button>
       </div>
     </section>
   );
