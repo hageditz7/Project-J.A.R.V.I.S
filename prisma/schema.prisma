@@ -1,0 +1,156 @@
+// JARVIS — Multi-tenant SaaS schema.
+// Every user-owned record is scoped by userId. All queries in the API layer
+// are filtered by the authenticated session user, giving strict tenant isolation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  conversations Conversation[]
+  memories      Memory[]
+  integrations  Integration[]
+  workflows     Workflow[]
+  approvals     Approval[]
+  activities    Activity[]
+  preferences   Preferences?
+}
+
+model Preferences {
+  id              String  @id @default(cuid())
+  userId          String  @unique
+  user            User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  voiceEnabled    Boolean @default(true)
+  voiceRate       Float   @default(1.0)
+  personaStyle    String  @default("professional") // professional | friendly | concise
+  addressAs       String  @default("sir")
+  simulationMode  Boolean @default(true)
+  autoApproveRead Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String   @default("New Session")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages  Message[]
+  workflows Workflow[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // "user" | "assistant"
+  content        String
+  meta           String? // JSON: { workflowId?, simulated?, voice? }
+  createdAt      DateTime @default(now())
+}
+
+model Memory {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   String   @default("fact") // fact | preference | contact | procedure
+  content    String
+  importance Int      @default(3) // 1..5
+  source     String   @default("manual") // manual | auto
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Integration {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      String // gmail | gcalendar | gdrive | whatsapp
+  status        String    @default("disconnected") // disconnected | awaiting_configuration | connected
+  mode          String    @default("simulation") // simulation | live
+  accountLabel  String?
+  meta          String? // JSON provider metadata
+  connectedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, provider])
+}
+
+model Workflow {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  title          String
+  instruction    String
+  status         String    @default("planned") // planned | awaiting_approval | running | completed | failed | blocked | cancelled
+  mode           String    @default("simulation") // simulation | live
+  currentStep    Int       @default(0)
+  progress       Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completedAt    DateTime?
+
+  steps     WorkflowStep[]
+  approvals Approval[]
+}
+
+model WorkflowStep {
+  id                  String   @id @default(cuid())
+  workflowId          String
+  workflow            Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  order               Int
+  name                String
+  description         String
+  actionType          String // analyze | retrieve | draft | confirm | execute | report
+  requiresIntegration String? // gmail | gcalendar | gdrive | whatsapp
+  status              String   @default("pending") // pending | running | completed | failed | awaiting_integration | skipped
+  output              String? // JSON result payload
+  startedAt           DateTime?
+  completedAt         DateTime?
+  error               String?
+}
+
+model Approval {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workflowId  String
+  workflow    Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  type        String // READ | DRAFT | EXECUTE
+  title       String
+  description String
+  payload     String? // JSON describing the exact action awaiting confirmation
+  status      String    @default("pending") // pending | approved | rejected
+  createdAt   DateTime  @default(now())
+  decidedAt   DateTime?
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // auth | chat | workflow | integration | memory | system | security
+  message   String
+  meta      String?
+  createdAt DateTime @default(now())
+}
