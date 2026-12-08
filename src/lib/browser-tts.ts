@@ -3,6 +3,17 @@
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
+let playbackContext: AudioContext | null = null;
+let activeBufferSource: AudioBufferSourceNode | null = null;
+
+/** Call directly from a user click to unlock Web Audio before network requests. */
+export function primeSpeechAudio(): void {
+  if (typeof window === "undefined" || typeof AudioContext === "undefined") return;
+  try {
+    playbackContext ??= new AudioContext();
+    if (playbackContext.state === "suspended") void playbackContext.resume();
+  } catch (error) { console.warn("[voice] audio output could not be initialized", error); }
+}
 
 /** Pick a British English system voice, preferring commonly masculine names when available. */
 export function getBritishVoice(): SpeechSynthesisVoice | null {
@@ -15,52 +26,39 @@ export function getBritishVoice(): SpeechSynthesisVoice | null {
   return preferred ?? british[0] ?? voices.find((voice) => /^en/i.test(voice.lang)) ?? null;
 }
 
-function playAudioBlob(blob: Blob, signal?: AbortSignal, sharedAudio?: HTMLAudioElement): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(blob);
-    const audio = sharedAudio ?? new Audio(url);
-    if (sharedAudio) {
-      sharedAudio.src = url;
-      sharedAudio.preload = "auto";
-    }
-    activeAudio = audio;
-    activeAudioUrl = url;
+function playAudioBlob(blob: Blob, signal?: AbortSignal): Promise<void> {
+  return new Promise(async (resolve, reject) => {
     let settled = false;
-
+    let source: AudioBufferSourceNode | null = null;
     const cleanup = () => {
       if (settled) return;
       settled = true;
-      audio.onended = null;
-      audio.onerror = null;
       signal?.removeEventListener("abort", onAbort);
-      if (activeAudio === audio) activeAudio = null;
-      if (activeAudioUrl === url) activeAudioUrl = null;
-      URL.revokeObjectURL(url);
+      if (activeBufferSource === source) activeBufferSource = null;
     };
     const onAbort = () => {
-      audio.pause();
-      audio.removeAttribute("src");
+      try { source?.stop(); } catch {}
       cleanup();
       resolve();
     };
-
-    audio.onended = () => {
-      cleanup();
-      resolve();
-    };
-    audio.onerror = () => {
-      cleanup();
-      reject(new Error("Generated audio could not be played"));
-    };
-    if (signal?.aborted) {
-      onAbort();
-      return;
-    }
+    if (signal?.aborted) { onAbort(); return; }
     signal?.addEventListener("abort", onAbort, { once: true });
-    void audio.play().catch((error) => {
+    try {
+      playbackContext ??= new AudioContext();
+      if (playbackContext.state !== "running") await playbackContext.resume();
+      const bytes = await blob.arrayBuffer();
+      const decoded = await playbackContext.decodeAudioData(bytes.slice(0));
+      if (signal?.aborted) { onAbort(); return; }
+      source = playbackContext.createBufferSource();
+      source.buffer = decoded;
+      source.connect(playbackContext.destination);
+      activeBufferSource = source;
+      source.onended = () => { cleanup(); resolve(); };
+      source.start(0);
+    } catch (error) {
       cleanup();
       reject(error);
-    });
+    }
   });
 }
 
@@ -91,7 +89,7 @@ export async function speakBrowserText(
     if (response.ok) {
       const blob = await response.blob();
       if (blob.size > 0 && !signal?.aborted) {
-        await playAudioBlob(blob, signal, sharedAudio);
+        await playAudioBlob(blob, signal);
         return;
       }
     } else {
@@ -145,6 +143,10 @@ export async function speakBrowserText(
 export function cancelBrowserSpeech(): void {
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
+  }
+  if (activeBufferSource) {
+    try { activeBufferSource.stop(); } catch {}
+    activeBufferSource = null;
   }
   if (activeAudio) {
     activeAudio.pause();
