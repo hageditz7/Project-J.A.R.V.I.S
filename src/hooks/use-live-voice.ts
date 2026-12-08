@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audioBus, resetAudioBus, WAVE_BINS } from "@/lib/audio-bus";
 import { splitForSpeech, speakableText } from "@/lib/speech-text";
-import { speakBrowserText, cancelBrowserSpeech } from "@/lib/browser-tts";
+import { speakBrowserText, cancelBrowserSpeech, primeSpeechAudio } from "@/lib/browser-tts";
 
 /**
  * useLiveVoice — Gemini-Live-style continuous voice conversation,
@@ -541,6 +541,7 @@ export function useLiveVoice({ onUtterance, getVoice, getSpeed }: LiveVoiceOptio
   /** Start the live session (must be called from a user gesture). */
   const start = useCallback(async () => {
     if (statusRef.current !== "off") return;
+    primeSpeechAudio();
     if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === "undefined") {
       setLinkError("Live voice is not supported in this browser");
       return;
