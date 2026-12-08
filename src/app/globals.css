@@ -325,3 +325,52 @@ html[data-theme="blue"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ---------- Rounded interface refinement ---------- */
+:root {
+  --radius: 1rem;
+}
+
+@layer utilities {
+  .hud-panel,
+  .hud-panel-strong,
+  .glass,
+  .glass-strong {
+    border-radius: 1.25rem;
+  }
+
+  /* Replace the sharp HUD cut-outs with softer, consistent corners. */
+  .clip-corner {
+    clip-path: none;
+    border-radius: 1rem;
+  }
+  .clip-corner-sm {
+    clip-path: none;
+    border-radius: 0.75rem;
+  }
+}
+
+/* Round common controls without changing intentionally circular elements. */
+button:not(.rounded-full),
+input,
+textarea,
+select,
+[role="combobox"],
+[role="listbox"] {
+  border-radius: 0.875rem;
+}
+
+button.rounded-md,
+button.rounded-lg {
+  border-radius: 0.875rem;
+}
+
+/* Give scrollbars and focus treatments a softer finish. */
+.scroll-holo::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+}
+
+:where(input, textarea, select, button):focus-visible {
+  outline-offset: 3px;
+}
