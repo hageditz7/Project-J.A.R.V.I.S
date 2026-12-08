@@ -342,6 +342,18 @@ export default function JarvisCoreCanvas({
     window.addEventListener("pointercancel", onPointerUp);
     setCursor();
 
+    const onHandTransform = (event: Event) => {
+      const detail = (event as CustomEvent<{ dx: number; dy: number; scaleRatio: number; angleDelta: number }>).detail;
+      if (!detail) return;
+      coreGroup.rotation.y += detail.dx;
+      coreGroup.rotation.x += detail.dy;
+      coreGroup.rotation.z += detail.angleDelta;
+      const nextScale = THREE.MathUtils.clamp(coreGroup.scale.x * detail.scaleRatio, 0.62, 1.55);
+      coreGroup.scale.setScalar(nextScale);
+    };
+    window.addEventListener("jarvis-hand-transform", onHandTransform);
+
+
     // ------------------------------------------------------------------
     // animation loop (reference: animate, delta-normalized to 60fps)
     // ------------------------------------------------------------------
@@ -507,6 +519,7 @@ export default function JarvisCoreCanvas({
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("jarvis-hand-transform", onHandTransform);
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
       if (canvas.parentElement === container) container.removeChild(canvas);
