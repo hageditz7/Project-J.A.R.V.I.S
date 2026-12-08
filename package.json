@@ -86,7 +86,8 @@
     "z-ai-web-dev-sdk": "^0.0.18",
     "zod": "^4.0.2",
     "zustand": "^5.0.6",
-    "@supabase/ssr": "^0.6.1"
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.57.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
