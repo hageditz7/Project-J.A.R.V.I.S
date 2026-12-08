@@ -98,6 +98,19 @@ html[data-theme="blue"] {
   --holo-glow-rgb: 63, 164, 255;
 }
 
+html[data-theme="red"] {
+  --accent-hue: 18;
+  --bg-hue: 8;
+  --holo: #ff3158;
+  --holo-bright: #ff9aad;
+  --holo-deep: #d60032;
+  --ember: #8f001f;
+  --gold: #ffd0d8;
+  --void: #0c0307;
+  --void-2: #19050c;
+  --holo-glow-rgb: 255, 36, 79;
+}
+
 :root {
   --radius: 0.375rem;
   --background: oklch(0.135 0.018 var(--bg-hue));
