@@ -28,8 +28,9 @@ export const metadata: Metadata = {
   keywords: ["JARVIS", "AI assistant", "voice assistant", "workflow automation", "holographic interface"],
   authors: [{ name: "JARVIS Systems" }],
   icons: {
-    icon: "/jarvis-logo.jpg",
-    apple: "/jarvis-logo.jpg",
+    icon: [{ url: "/jarvis-logo.jpg?v=20261208", type: "image/jpeg" }],
+    shortcut: ["/jarvis-logo.jpg?v=20261208"],
+    apple: [{ url: "/jarvis-logo.jpg?v=20261208", type: "image/jpeg" }],
   },
   openGraph: {
     title: "JARVIS — Holographic AI Operating System",
