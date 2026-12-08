@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     const buffer = Buffer.from(new Uint8Array(arrayBuffer));
 
     // ---- Groq Whisper (preferred when GROQ_API_KEY is configured) ----
-    if (process.env.GROQ_API_KEY) {
+    if (process.env.GROQ_API_KEY && process.env.GROQ_STT_ENABLED === "true") {
       try {
         const audio = new Blob([buffer], { type: file.type || "audio/wav" });
         const upload = new FormData();
