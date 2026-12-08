@@ -28,7 +28,7 @@ import { useVoice } from "@/hooks/use-voice";
 import { useLiveVoice } from "@/hooks/use-live-voice";
 import { useJarvisStore } from "@/store/jarvis-store";
 import { api } from "@/lib/api-client";
-import { DEFAULT_TTS_VOICE, TTS_VOICES, isSupportedTtsVoice } from "@/lib/types";
+import { DEFAULT_TTS_VOICE, isSupportedTtsVoice } from "@/lib/types";
 import type { ChatStreamEvent, MessageDto } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,6 @@ export default function CommandCenter() {
   const [input, setInput] = useState("");
   const [conversationTitle, setConversationTitle] = useState("New Session");
   const [activeWorkflowId, setActiveWorkflowId] = useState<string | null>(null);
-  const [selectedVoice, setSelectedVoice] = useState<string>(DEFAULT_TTS_VOICE);
 
   // overlay panels (app-like: hidden until asked for)
   const [transcriptOpen, setTranscriptOpen] = useState(false);
@@ -92,14 +91,7 @@ export default function CommandCenter() {
   }, [preferences]);
 
   useEffect(() => {
-    setSelectedVoice(loadStoredVoice());
-  }, []);
-
-  const setVoiceChoice = useCallback((v: string) => {
-    if (!isSupportedTtsVoice(v)) return;
-    setSelectedVoice(v);
-    selectedVoiceRef.current = v;
-    window.localStorage.setItem(VOICE_STORAGE_KEY, v);
+    selectedVoiceRef.current = loadStoredVoice();
   }, []);
 
   const getVoice = useCallback(() => selectedVoiceRef.current, []);
