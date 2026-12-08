@@ -89,6 +89,14 @@ const PALETTES: Record<AppTheme, HoloPalette> = {
     talk: 0xffb703,
     error: 0xff2a4d,
   },
+  red: {
+    fog: 0x0c0307,
+    particle: 0xff244f,
+    rings: [0xff244f, 0xff1744, 0xd60032, 0xff7890],
+    ico: 0xff3158,
+    talk: 0xffb3c0,
+    error: 0xff001e,
+  },
 };
 
 /** Orbital ring layout — copied verbatim from hologram_core.html. */
