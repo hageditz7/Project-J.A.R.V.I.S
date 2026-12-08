@@ -240,22 +240,15 @@ OPERATING RULES (CRITICAL)
 // ---------------------------------------------------------------------------
 
 export async function classifyIntent(message: string): Promise<"conversation" | "workflow"> {
-  try {
-    const raw = await complete([
-      {
-        role: "system",
-        content:
-          'You are the intent router of the JARVIS assistant. Classify the user message. Respond with ONLY JSON: {"type": "conversation"} or {"type": "workflow"}. Choose "workflow" when the message requests multi-step tasks or actions involving external services: email (read/search/summarize/send), calendar (schedule/check/organize meetings), files/documents (find/search/upload), WhatsApp/messages (send/prepare), or any chain of retrieve -> draft -> execute actions. Choose "conversation" for questions, chat, explanations, writing, analysis, reminders about what you can do, or anything that does not require accessing an external service.',
-      },
-      { role: "user", content: message.slice(0, 1200) },
-    ]);
-    const parsed = extractJson(raw) as { type?: string } | null;
-    if (parsed?.type === "workflow") return "workflow";
-    return "conversation";
-  } catch (error) {
-    console.error("[brain] classifyIntent failed:", error);
-    return "conversation";
-  }
+  // Fast local routing avoids an extra LLM round-trip on every ordinary chat.
+  // Only clear requests to access or change connected external services enter
+  // the approval-gated workflow planner.
+  const text = message.toLowerCase();
+  const hasAction = /\\b(send|forward|delete|move|upload|download|find|search|read|check|schedule|create|update|cancel|organize|reply|archive)\\b/.test(text);
+  const hasService = /\\b(email|emails|gmail|inbox|calendar|meeting|meetings|event|events|google drive|drive files|whatsapp|message|messages)\\b/.test(text);
+  const isDraftOnly = /\\b(draft|write|compose|summari[sz]e|explain|how do i|what is)\\b/.test(text)
+    && !/\\b(send|forward|delete|move|upload|download|schedule|create|update|cancel|archive)\\b/.test(text);
+  return hasAction && hasService && !isDraftOnly ? "workflow" : "conversation";
 }
 
 // ---------------------------------------------------------------------------
