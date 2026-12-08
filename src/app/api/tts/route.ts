@@ -61,7 +61,48 @@ export async function POST(req: Request) {
     const { text, speed, voice } = result.data;
     const zaiVoice = isSupportedTtsVoice(voice) ? voice : DEFAULT_TTS_VOICE;
 
-    // ---- Primary: z-ai TTS (free, built-in) ----
+    // ---- Fish Audio TTS (preferred when the user adds FISH_API_KEY) ----
+    if (process.env.FISH_API_KEY) {
+      try {
+        const fishPayload: { text: string; format: string; reference_id?: string } = {
+          text,
+          format: "mp3",
+        };
+        if (process.env.FISH_TTS_REFERENCE_ID) {
+          fishPayload.reference_id = process.env.FISH_TTS_REFERENCE_ID;
+        }
+        const fish = await fetch("https://api.fish.audio/v1/tts", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${process.env.FISH_API_KEY}`,
+            "Content-Type": "application/json",
+            model: process.env.FISH_TTS_MODEL || "s3-pro-free",
+          },
+          body: JSON.stringify(fishPayload),
+          cache: "no-store",
+        });
+        if (fish.ok) {
+          const audio = await fish.arrayBuffer();
+          if (audio.byteLength > 0) {
+            return new Response(audio, {
+              status: 200,
+              headers: {
+                "Content-Type": fish.headers.get("content-type") || "audio/mpeg",
+                "X-Voice-Engine": "fish-audio",
+                "Cache-Control": "no-store",
+              },
+            });
+          }
+        } else {
+          const detail = await fish.text().catch(() => "");
+          console.error("[api/tts] Fish Audio failure:", fish.status, detail.slice(0, 400));
+        }
+      } catch (error) {
+        console.error("[api/tts] Fish Audio request failed; trying fallback:", error);
+      }
+    }
+
+    // ---- Fallback: z-ai TTS (built-in) ----
     try {
       const zai = await ZAI.create();
       const response: Response = await zai.audio.tts.create({
