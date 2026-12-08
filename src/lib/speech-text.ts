@@ -2,9 +2,9 @@
 
 /** Remove model/audio control tokens that should never appear or be spoken. */
 export function stripAudioMarkers(text: string): string {
-  return text
-    .replace(/<\\|(?:speaker|audio|text|end|start|channel|meta)[^|]*\\|>/gi, "")
-    .replace(/<\\|[^|]{1,64}\\|>/g, "")
+    .replace(/<\|(?:speaker|audio|text|end|start|channel|meta)[^|]*\|>/gi, "")
+    .replace(/<\|[^|]{1,64}\|>/g, "")
+    .replace(/\s{2,}/g, " ")
     .replace(/\\s{2,}/g, " ")
     .trim();
 }
