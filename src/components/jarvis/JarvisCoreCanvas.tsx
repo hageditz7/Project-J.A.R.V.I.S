@@ -114,12 +114,12 @@ export default function JarvisCoreCanvas({
   const propsRef = useRef({ state, interactive, theme });
   propsRef.current = { state, interactive, theme };
 
-  // particle budget: full 18k on capable devices, halved on small/weak ones
+  // particle budget tuned for smoother performance on everyday laptops
   const particleCount = useMemo(() => {
-    if (typeof window === "undefined") return 18000;
+    if (typeof window === "undefined") return 12000;
     const small = window.innerWidth < 640;
     const cores = navigator.hardwareConcurrency ?? 4;
-    return small || cores <= 4 ? 9000 : 18000;
+    return small || cores <= 4 ? 6000 : 12000;
   }, []);
 
   useEffect(() => {
