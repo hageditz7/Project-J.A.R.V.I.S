@@ -216,9 +216,23 @@ export default function CommandCenter() {
       const text = rawText.trim();
       if (!text || streamingRef.current) return;
 
+      // Natural-language appearance commands are handled locally and instantly.
+      const seriousMode = /\\b(serious mode|serious|stealth mode|red alert mode)\\b/i.test(text);
+      const coolMode = /\\b(cooler jarvis|cool mode|avengers mode|arc reactor mode|blue mode)\\b/i.test(text);
+      if (seriousMode) {
+        useJarvisStore.getState().setTheme("red");
+        toast.info("Serious mode engaged.");
+      } else if (coolMode) {
+        useJarvisStore.getState().setTheme("blue");
+        toast.info("Arc Reactor mode engaged.");
+      } else if (/\\b(classic mode|iron man mode|gold mode|orange mode)\\b/i.test(text)) {
+        useJarvisStore.getState().setTheme("orange");
+        toast.info("Classic JARVIS theme restored.");
+      }
+
       // Route simple "show/open/display a model" commands to the local 3D stage.
       // This is a visual command only; it does not launch external applications.
-      const visualCommands: Array<[RegExp, "tesseract" | "chair" | "table" | "tree" | "tv" | "phone"]> = [
+      const visualCommands: Array<[RegExp, "tesseract" | "chair" | "table" | "tree" | "tv" | "phone" | "avengers-tower"]> = [
         [/\b(tesseract|teseract|hypercube|4d cube|cube)\b/i, "tesseract"],
         [/\bchair\b/i, "chair"],
         [/\btable\b/i, "table"],
