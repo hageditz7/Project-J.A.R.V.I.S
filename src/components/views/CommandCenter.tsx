@@ -32,6 +32,7 @@ import { api } from "@/lib/api-client";
 import { DEFAULT_TTS_VOICE, isSupportedTtsVoice } from "@/lib/types";
 import type { ChatStreamEvent, MessageDto } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { stripAudioMarkers } from "@/lib/speech-text";
 
 interface LocalMessage extends MessageDto {
   local?: boolean;
@@ -314,7 +315,7 @@ export default function CommandCenter() {
               if (!activeConversationId) setActiveConversationId(event.conversationId);
               setConversationTitle(event.title);
             } else if (event.type === "delta") {
-              acc += event.text;
+              acc += stripAudioMarkers(event.text);
               setStreamText(acc);
               dispatchLiveSpeech(false);
             } else if (event.type === "workflow") {
@@ -530,7 +531,7 @@ export default function CommandCenter() {
                       : "border border-holo/15 bg-black/40 text-holo/95"
                   )}
                 >
-                  {m.content}
+                  {stripAudioMarkers(m.content)}
                 </div>
                 {m.meta?.workflowId && (
                   <button
@@ -549,7 +550,7 @@ export default function CommandCenter() {
                   JARVIS
                 </span>
                 <div className="clip-corner-sm max-w-[92%] whitespace-pre-wrap border border-holo/15 bg-black/40 px-3 py-2 text-sm leading-relaxed text-holo/95">
-                  {streamText || <span className="inline-block animate-pulse text-holo/60">▍</span>}
+                  {stripAudioMarkers(streamText) || <span className="inline-block animate-pulse text-holo/60">▍</span>}
                   {streamText && <span className="animate-pulse text-holo/60">▍</span>}
                 </div>
               </div>
