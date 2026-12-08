@@ -1,8 +1,17 @@
-// Utilities to turn assistant markdown into natural spoken text.
+// Utilities to clean assistant output for display and natural speech.
+
+/** Remove model/audio control tokens that should never appear or be spoken. */
+export function stripAudioMarkers(text: string): string {
+  return text
+    .replace(/<\\|(?:speaker|audio|text|end|start|channel|meta)[^|]*\\|>/gi, "")
+    .replace(/<\\|[^|]{1,64}\\|>/g, "")
+    .replace(/\\s{2,}/g, " ")
+    .trim();
+}
 
 /** Strip markdown so TTS never reads asterisks, backticks or link syntax. */
 export function speakableText(text: string): string {
-  return text
+  return stripAudioMarkers(text)
     .replace(/```[\s\S]*?```/g, " — code omitted — ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
