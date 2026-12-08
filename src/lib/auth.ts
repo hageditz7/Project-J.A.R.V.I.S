@@ -1,15 +1,5 @@
-import { SignJWT, jwtVerify } from "jose";
-import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
 import { db } from "./db";
-
-const SESSION_COOKIE = "jarvis_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
-
-// In production this MUST come from an environment variable / secret manager.
-const SECRET = new TextEncoder().encode(
-  process.env.AUTH_SECRET || "jarvis-local-dev-secret-change-in-production-01f3a9c7"
-);
+import { createSupabaseServerClient } from "./supabase-server";
 
 export class AuthError extends Error {
   constructor(message = "Unauthorized") {
@@ -18,59 +8,41 @@ export class AuthError extends Error {
   }
 }
 
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10);
-}
+/**
+ * Resolve the verified Supabase identity and mirror a lightweight profile into
+ * Prisma so the existing JARVIS data models remain scoped by userId.
+ * Supabase owns credentials and sessions; Prisma never stores user passwords.
+ */
+export async function getSessionUser() {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
 
-export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash);
-}
+  const authUser = data.user;
+  const isGuest = authUser.is_anonymous === true;
+  const email = authUser.email ?? `guest-${authUser.id}@jarvis.local`;
+  const metadataName =
+    typeof authUser.user_metadata?.name === "string"
+      ? authUser.user_metadata.name
+      : typeof authUser.user_metadata?.full_name === "string"
+        ? authUser.user_metadata.full_name
+        : null;
+  const name = metadataName?.trim() || (isGuest ? "Guest" : email.split("@")[0]);
 
-export async function createSessionToken(userId: string): Promise<string> {
-  return new SignJWT({})
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(userId)
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
-    .sign(SECRET);
-}
-
-export async function setSessionCookie(userId: string): Promise<void> {
-  const token = await createSessionToken(userId);
-  const store = await cookies();
-  store.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_TTL_SECONDS,
-    secure: process.env.NODE_ENV === "production",
+  return db.user.upsert({
+    where: { id: authUser.id },
+    create: {
+      id: authUser.id,
+      email,
+      name,
+      passwordHash: "managed-by-supabase-auth",
+    },
+    update: { email, name },
+    include: { preferences: true },
   });
 }
 
-export async function clearSessionCookie(): Promise<void> {
-  const store = await cookies();
-  store.delete(SESSION_COOKIE);
-}
-
-/** Returns the authenticated user (with preferences) or null. */
-export async function getSessionUser() {
-  const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  try {
-    const { payload } = await jwtVerify(token, SECRET);
-    const userId = payload.sub;
-    if (!userId) return null;
-    return await db.user.findUnique({
-      where: { id: userId },
-      include: { preferences: true },
-    });
-  } catch {
-    return null;
-  }
-}
-
-/** Throws AuthError (401) when there is no valid session. */
+/** Throws AuthError (401) when there is no valid Supabase session. */
 export async function requireUser() {
   const user = await getSessionUser();
   if (!user) throw new AuthError();
@@ -82,4 +54,11 @@ export async function ensurePreferences(userId: string) {
   const existing = await db.preferences.findUnique({ where: { userId } });
   if (existing) return existing;
   return db.preferences.create({ data: { userId } });
+}
+
+/** Revoke the current Supabase session and clear its auth cookies. */
+export async function clearSessionCookie() {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
