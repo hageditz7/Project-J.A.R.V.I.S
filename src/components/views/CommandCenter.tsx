@@ -330,8 +330,8 @@ export default function CommandCenter() {
               if (!activeConversationId) setActiveConversationId(event.conversationId);
               setConversationTitle(event.title);
             } else if (event.type === "delta") {
-              acc += stripAudioMarkers(event.text);
-              setStreamText(acc);
+              acc += event.text;
+              setStreamText(stripAudioMarkers(acc));
               dispatchLiveSpeech(false);
             } else if (event.type === "workflow") {
               wfId = event.workflow.id;
@@ -345,7 +345,7 @@ export default function CommandCenter() {
         }
 
         const finalText =
-          acc.trim() ||
+          stripAudioMarkers(acc).trim() ||
           "My apologies — the response was lost in transit. Please try again.";
         setMessages((m) => [
           ...m,
@@ -353,7 +353,7 @@ export default function CommandCenter() {
             id: `local-a-${Date.now()}`,
             local: true,
             role: "assistant",
-            content: finalText,
+            content: stripAudioMarkers(finalText),
             meta: wfId ? { workflowId: wfId } : null,
             createdAt: new Date().toISOString(),
           },
@@ -693,7 +693,7 @@ export default function CommandCenter() {
             {/* live session toggle */}
             <button
               type="button"
-              onClick={() => void toggleLive()}
+              onClick={() => { primeSpeechAudio(); void toggleLive(); }}
               aria-pressed={liveActive}
               aria-label={liveActive ? "End live voice session" : "Start live voice session"}
               className={cn(
@@ -729,7 +729,7 @@ export default function CommandCenter() {
             ) : (
               <button
                 type="button"
-                onClick={onMicToggle}
+                onClick={() => { primeSpeechAudio(); void onMicToggle(); }}
                 disabled={!voice.isSupported || busy}
                 aria-label={
                   voice.isRecording ? "Stop recording" : voice.isSpeaking ? "Interrupt speech" : "Start voice input"
