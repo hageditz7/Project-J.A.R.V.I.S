@@ -31,6 +31,7 @@ export default function GateView() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState<null | "form" | "guest">(null);
 
   const finishSession = async () => {
@@ -46,6 +47,7 @@ export default function GateView() {
     e.preventDefault();
     if (pending) return;
     setError(null);
+    setNotice(null);
 
     if (mode === "login") {
       if (!EMAIL_PATTERN.test(email.trim())) return setError("Enter a valid email.");
@@ -61,11 +63,15 @@ export default function GateView() {
       if (mode === "login") {
         await api.post("/api/auth/login", { email: email.trim(), password });
       } else {
-        await api.post("/api/auth/register", {
+        const result = await api.post<{ needsEmailConfirmation?: boolean }>("/api/auth/register", {
           name: name.trim(),
           email: email.trim(),
           password,
         });
+        if (result.needsEmailConfirmation) {
+          setNotice("Account created. Check your inbox and verify your email, then sign in.");
+          return;
+        }
       }
       await finishSession();
     } catch (err) {
@@ -174,6 +180,11 @@ export default function GateView() {
                 {error}
               </p>
             )}
+            {notice && (
+              <p role="status" className="text-xs text-holo-bright">
+                {notice}
+              </p>
+            )}
 
             <button
               type="submit"
@@ -217,6 +228,7 @@ export default function GateView() {
             onClick={() => {
               setMode(mode === "login" ? "register" : "login");
               setError(null);
+              setNotice(null);
             }}
             className="mt-3 font-tech text-[10px] uppercase tracking-[0.22em] text-holo/45 transition hover:text-holo"
           >
