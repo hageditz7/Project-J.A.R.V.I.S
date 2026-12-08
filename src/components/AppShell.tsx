@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import {
   Blocks,
   ChevronDown,
@@ -52,11 +53,14 @@ const VIEW_TITLE: Record<AppView, string> = {
 
 function CoreMark() {
   return (
-    <span className="relative flex h-9 w-9 items-center justify-center">
-      <span className="absolute inset-0 rounded-full border border-holo/40 animate-pulse-glow" />
-      <span className="absolute inset-1.5 rounded-full border border-holo/25" />
-      <span className="h-2 w-2 rounded-full bg-holo shadow-[0_0_12px_var(--holo)]" />
-    </span>
+    <Image
+      src="/jarvis-logo.jpg"
+      alt="JARVIS"
+      width={72}
+      height={72}
+      priority
+      className="h-10 w-10 rounded-full object-cover drop-shadow-[0_0_12px_rgba(255,160,45,0.35)]"
+    />
   );
 }
 
@@ -154,9 +158,12 @@ export default function AppShell() {
             <div className="md:hidden">
               <CoreMark />
             </div>
-            <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-holo/50">
-              {VIEW_TITLE[view]}
-            </span>
+            <div className="flex items-center gap-2">
+              <Image src="/jarvis-logo.jpg" alt="" width={36} height={36} className="h-7 w-7 rounded-full object-cover md:hidden" />
+              <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-holo/50">
+                {VIEW_TITLE[view]}
+              </span>
+            </div>
             {isGuest && (
               <span className="clip-corner-sm border border-holo/25 px-1.5 py-0.5 font-tech text-[8px] uppercase tracking-[0.2em] text-holo/60">
                 Guest
