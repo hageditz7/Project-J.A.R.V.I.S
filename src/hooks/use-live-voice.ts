@@ -374,7 +374,7 @@ export function useLiveVoice({ onUtterance, getVoice, getSpeed }: LiveVoiceOptio
       }
       ttsActiveRef.current++;
       playingRef.current = true;
-      return speakBrowserText(chunk, speed, abort.signal)
+      return speakBrowserText(chunk, speed, abort.signal, audioElRef.current ?? undefined)
         .catch((error) => {
           if (!abort.signal.aborted) setLinkError((error as Error)?.message || "Browser voice unavailable");
         })
