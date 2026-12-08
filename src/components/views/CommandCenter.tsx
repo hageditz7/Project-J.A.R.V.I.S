@@ -33,6 +33,7 @@ import { DEFAULT_TTS_VOICE, isSupportedTtsVoice } from "@/lib/types";
 import type { ChatStreamEvent, MessageDto } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { stripAudioMarkers } from "@/lib/speech-text";
+import { primeSpeechAudio } from "@/lib/browser-tts";
 
 interface LocalMessage extends MessageDto {
   local?: boolean;
@@ -215,6 +216,7 @@ export default function CommandCenter() {
     async (rawText: string, viaVoice: VoiceMode = false) => {
       const text = rawText.trim();
       if (!text || streamingRef.current) return;
+      primeSpeechAudio();
 
       // Natural-language appearance commands are handled locally and instantly.
       const seriousMode = /\b(serious mode|serious|stealth mode|red alert mode)\b/i.test(text);
