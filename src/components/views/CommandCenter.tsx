@@ -23,6 +23,7 @@ import { JarvisCore } from "@/components/jarvis";
 import { StateChip, WaveformBars } from "@/components/hud/indicators";
 import { ActivityPanel, ApprovalsPanel } from "@/components/hud/panels";
 import { WorkflowMonitor } from "@/components/hud/WorkflowMonitor";
+import { HandGestureController } from "@/components/hud/HandGestureController";
 import { useVoice } from "@/hooks/use-voice";
 import { useLiveVoice } from "@/hooks/use-live-voice";
 import { useJarvisStore } from "@/store/jarvis-store";
@@ -437,6 +438,7 @@ export default function CommandCenter() {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
+      <HandGestureController />
       {/* ---------------- the core IS the stage ---------------- */}
       <div className="absolute inset-x-0 bottom-[160px] top-12 flex items-center justify-center">
         <div className="pointer-events-none absolute inset-0 core-radial" />
@@ -659,19 +661,9 @@ export default function CommandCenter() {
             />
 
             {/* voice picker (z-ai engine) */}
-            <select
-              value={selectedVoice}
-              onChange={(e) => setVoiceChoice(e.target.value)}
-              aria-label="Assistant voice"
-              title="Assistant voice"
-              className="hidden shrink-0 cursor-pointer border-none bg-transparent font-tech text-[10px] uppercase tracking-wider text-holo/70 focus:outline-none sm:block"
-            >
-              {TTS_VOICES.map((v) => (
-                <option key={v.id} value={v.id} className="bg-void text-foreground">
-                  {v.label}
-                </option>
-              ))}
-            </select>
+            <span className="hidden shrink-0 font-tech text-[9px] uppercase tracking-wider text-holo/60 sm:block">
+              EN-GB · SYSTEM VOICE
+            </span>
 
             {/* live session toggle */}
             <button
