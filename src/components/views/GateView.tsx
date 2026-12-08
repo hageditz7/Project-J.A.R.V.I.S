@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Image from "next/image";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Ghost, Loader2, LogIn, Mail, User, LockKeyhole, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { JarvisCore } from "@/components/jarvis";
@@ -129,7 +129,7 @@ export default function GateView() {
 
       {/* custom hologram logo */}
       <div className="pointer-events-none absolute left-1/2 top-4 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5">
-        <Image src="/jarvis-logo.jpg" alt="J.A.R.V.I.S holographic emblem" width={96} height={96} priority unoptimized className="h-14 w-14 rounded-full object-contain opacity-95 drop-shadow-[0_0_20px_rgba(255,160,45,0.45)] sm:h-[4.5rem] sm:w-[4.5rem]" />
+        <BrandLogo className="h-14 w-14 opacity-95 sm:h-[4.5rem] sm:w-[4.5rem]" />
         <span className="font-display text-[10px] font-bold tracking-[0.42em] text-glow text-holo-bright">J.A.R.V.I.S</span>
       </div>
 
