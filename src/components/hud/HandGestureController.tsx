@@ -60,14 +60,28 @@ export function HandGestureController() {
 
       const vision = await import("@mediapipe/tasks-vision");
       const fileset = await vision.FilesetResolver.forVisionTasks(WASM_URL);
-      const landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
-        runningMode: "VIDEO",
+      const options = {
+        baseOptions: { modelAssetPath: MODEL_URL },
+        runningMode: "VIDEO" as const,
         numHands: 2,
         minHandDetectionConfidence: 0.62,
         minHandPresenceConfidence: 0.58,
         minTrackingConfidence: 0.58,
-      });
+      };
+      let landmarker;
+      try {
+        landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+          ...options,
+          baseOptions: { ...options.baseOptions, delegate: "GPU" },
+        });
+      } catch {
+        // CPU fallback for browsers/devices without a compatible GPU delegate.
+        landmarker = await vision.HandLandmarker.createFromOptions(fileset, options);
+      }
+      if (!streamRef.current) {
+        landmarker.close();
+        return;
+      }
       landmarkerRef.current = landmarker;
       setState("ready");
       setMessage("Show both hands and pinch thumb + index finger");
@@ -134,6 +148,7 @@ export function HandGestureController() {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
       landmarkerRef.current?.close();
       streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     };
   }, [startCamera]);
 
