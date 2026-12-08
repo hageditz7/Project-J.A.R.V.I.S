@@ -49,6 +49,28 @@ export async function POST(req: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(new Uint8Array(arrayBuffer));
 
+    // ---- Groq Whisper (preferred when GROQ_API_KEY is configured) ----
+    if (process.env.GROQ_API_KEY) {
+      try {
+        const audio = new Blob([buffer], { type: file.type || "audio/wav" });
+        const upload = new FormData();
+        upload.append("file", audio, file.name || "speech.wav");
+        upload.append("model", process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo");
+        upload.append("response_format", "json");
+        const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY },
+          body: upload,
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Groq Whisper failed (" + response.status + "): " + await response.text());
+        const transcript = (await response.json()) as { text?: string };
+        return NextResponse.json({ text: (transcript.text ?? "").trim(), engine: "groq-whisper" });
+      } catch (error) {
+        console.error("[api/asr] Groq Whisper failure; trying built-in ASR:", error);
+      }
+    }
+
     // ---- Primary: z-ai ASR (free, built-in) ----
     try {
       const zai = await ZAI.create();
