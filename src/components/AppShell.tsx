@@ -51,15 +51,19 @@ const VIEW_TITLE: Record<AppView, string> = {
   settings: "SETTINGS",
 };
 
-function CoreMark() {
+function CoreMark({ compact = false }: { compact?: boolean }) {
   return (
     <Image
       src="/jarvis-logo.jpg"
-      alt="JARVIS"
-      width={72}
-      height={72}
+      alt="J.A.R.V.I.S emblem"
+      width={compact ? 40 : 48}
+      height={compact ? 40 : 48}
       priority
-      className="h-10 w-10 rounded-full object-cover drop-shadow-[0_0_12px_rgba(255,160,45,0.35)]"
+      unoptimized
+      className={cn(
+        "shrink-0 rounded-full object-contain drop-shadow-[0_0_14px_rgba(255,160,45,0.42)]",
+        compact ? "h-8 w-8 sm:h-9 sm:w-9" : "h-9 w-9"
+      )}
     />
   );
 }
@@ -153,17 +157,18 @@ export default function AppShell() {
       {/* ---------- main column ---------- */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* top bar */}
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-holo/15 bg-black/40 px-3 backdrop-blur sm:px-4">
-          <div className="flex items-center gap-3">
-            <div className="md:hidden">
-              <CoreMark />
-            </div>
-            <div className="flex items-center gap-2">
-              <Image src="/jarvis-logo.jpg" alt="" width={36} height={36} className="h-7 w-7 rounded-full object-cover md:hidden" />
-              <span className="font-tech text-[10px] uppercase tracking-[0.3em] text-holo/50">
-                {VIEW_TITLE[view]}
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-holo/15 bg-black/55 px-3 backdrop-blur-xl sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2.5">
+              <CoreMark compact />
+              <span className="font-display text-[13px] font-semibold tracking-[0.24em] text-holo-bright drop-shadow-[0_0_10px_rgba(255,176,84,0.28)] sm:text-sm">
+                J.A.R.V.I.S
               </span>
             </div>
+            <span className="h-5 w-px bg-holo/20" />
+            <span className="truncate font-tech text-[9px] uppercase tracking-[0.22em] text-holo/50 sm:text-[10px]">
+              {VIEW_TITLE[view]}
+            </span>
             {isGuest && (
               <span className="clip-corner-sm border border-holo/25 px-1.5 py-0.5 font-tech text-[8px] uppercase tracking-[0.2em] text-holo/60">
                 Guest
