@@ -177,6 +177,7 @@ export function useVoice() {
 
       const ctx = new AudioContext();
       meterCtxRef.current = ctx;
+      if (ctx.state === "suspended") await ctx.resume();
       const sourceNode = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 512;
@@ -197,10 +198,14 @@ export function useVoice() {
       recordStartRef.current = Date.now();
       setIsRecording(true);
       setJarvisState("listening");
+    } catch (error) {
+      cleanupMic();
+      setJarvisState("idle");
+      throw error;
     } finally {
       startingRef.current = false;
     }
-  }, [isSupported, isRecording, setJarvisState, startMeterLoop]);
+  }, [isSupported, isRecording, setJarvisState, startMeterLoop, cleanupMic]);
 
   const stopListening = useCallback(async (): Promise<string> => {
     const recorder = recorderRef.current;
@@ -225,7 +230,7 @@ export function useVoice() {
       if (durationMs < 400) {
         throw new Error("Recording too short — tap the mic, say your command, then tap again");
       }
-      if (micMaxRmsRef.current < 0.004) {
+      if (micMaxRmsRef.current < 0.0015) {
         throw new Error(
           "Microphone heard only silence — check the input device or speak louder",
         );
