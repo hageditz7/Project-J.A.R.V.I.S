@@ -22,12 +22,14 @@ export function HandGestureController() {
   const streamRef = useRef<MediaStream | null>(null);
   const landmarkerRef = useRef<{ detectForVideo: (video: HTMLVideoElement, timestamp: number) => HandLandmarkerResult; close: () => void } | null>(null);
   const frameRef = useRef<number>(0);
+  const generationRef = useRef(0);
   const previousRef = useRef<{ midpoint: { x: number; y: number }; distance: number; angle: number } | null>(null);
   const [state, setState] = useState<GestureState>("starting");
   const [enabled, setEnabled] = useState(true);
   const [message, setMessage] = useState("Requesting camera access…");
 
   const stopCamera = useCallback(() => {
+    generationRef.current++;
     if (frameRef.current) cancelAnimationFrame(frameRef.current);
     frameRef.current = 0;
     landmarkerRef.current?.close();
@@ -40,6 +42,7 @@ export function HandGestureController() {
   }, []);
 
   const startCamera = useCallback(async () => {
+    const generation = ++generationRef.current;
     if (!navigator.mediaDevices?.getUserMedia) {
       setState("unsupported");
       setMessage("Camera access requires HTTPS and a supported browser");
@@ -52,6 +55,10 @@ export function HandGestureController() {
         video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
+      if (generation !== generationRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -78,8 +85,9 @@ export function HandGestureController() {
         // CPU fallback for browsers/devices without a compatible GPU delegate.
         landmarker = await vision.HandLandmarker.createFromOptions(fileset, options);
       }
-      if (!streamRef.current) {
+      if (generation !== generationRef.current || !streamRef.current) {
         landmarker.close();
+        stream.getTracks().forEach((track) => track.stop());
         return;
       }
       landmarkerRef.current = landmarker;
@@ -130,6 +138,7 @@ export function HandGestureController() {
       };
       frameRef.current = requestAnimationFrame(detect);
     } catch (error) {
+      if (generation !== generationRef.current) return;
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       const name = (error as Error)?.name;
@@ -145,6 +154,7 @@ export function HandGestureController() {
     // User explicitly selected startup camera behaviour.
     void startCamera();
     return () => {
+      generationRef.current++;
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
       landmarkerRef.current?.close();
       streamRef.current?.getTracks().forEach((track) => track.stop());
