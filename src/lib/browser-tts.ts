@@ -15,10 +15,14 @@ export function getBritishVoice(): SpeechSynthesisVoice | null {
   return preferred ?? british[0] ?? voices.find((voice) => /^en/i.test(voice.lang)) ?? null;
 }
 
-function playAudioBlob(blob: Blob, signal?: AbortSignal): Promise<void> {
+function playAudioBlob(blob: Blob, signal?: AbortSignal, sharedAudio?: HTMLAudioElement): Promise<void> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
+    const audio = sharedAudio ?? new Audio(url);
+    if (sharedAudio) {
+      sharedAudio.src = url;
+      sharedAudio.preload = "auto";
+    }
     activeAudio = audio;
     activeAudioUrl = url;
     let settled = false;
@@ -69,6 +73,7 @@ export async function speakBrowserText(
   text: string,
   rate = 1,
   signal?: AbortSignal,
+  sharedAudio?: HTMLAudioElement,
 ): Promise<void> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("Audio playback is not available outside the browser"));
@@ -86,7 +91,7 @@ export async function speakBrowserText(
     if (response.ok) {
       const blob = await response.blob();
       if (blob.size > 0 && !signal?.aborted) {
-        await playAudioBlob(blob, signal);
+        await playAudioBlob(blob, signal, sharedAudio);
         return;
       }
     } else {
