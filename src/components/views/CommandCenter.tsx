@@ -449,12 +449,12 @@ export default function CommandCenter() {
       <HandGestureController />
       <HologramStage />
       {/* ---------------- the core IS the stage ---------------- */}
-      <div className="absolute inset-x-0 bottom-[160px] top-12 flex items-center justify-center">
+      <div className="absolute inset-0 flex items-center justify-center">
         <div className="pointer-events-none absolute inset-0 core-radial" />
         <JarvisCore
           state={jarvisState}
           interactive
-          className="h-full w-full max-w-[760px]"
+          className="h-full w-full max-w-none"
         />
       </div>
 
