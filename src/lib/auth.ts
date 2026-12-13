@@ -32,12 +32,15 @@ export async function getSessionUser() {
   // Older JARVIS accounts may already have this email under a locally
   // generated Prisma ID. Match by either stable Supabase ID or unique email
   // before creating; otherwise an ID-based upsert can collide on User.email.
-  const existingUser = await db.user.findFirst({
-    where: {
-      OR: [{ id: authUser.id }, { email }],
-    },
-    select: { id: true },
-  });
+  const existingUser =
+    (await db.user.findUnique({
+      where: { id: authUser.id },
+      select: { id: true },
+    })) ??
+    (await db.user.findUnique({
+      where: { email },
+      select: { id: true },
+    }));
 
   if (existingUser) {
     // Keep the existing Prisma ID so conversations and other related records
