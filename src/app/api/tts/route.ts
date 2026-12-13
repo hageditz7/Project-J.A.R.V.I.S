@@ -42,8 +42,8 @@ function wavResponse(buffer: Buffer, engine: string) {
 
 /**
  * Synthesize speech for a single text chunk (<= 1000 chars).
- * Primary engine: z-ai TTS (free, built-in, no API key, server-side speed).
- * Optional fallback: Deepgram Aura-2 when DEEPGRAM_API_KEY is configured.
+ * Primary engine: Fish Audio S3 Pro (s3-pro-free by default).
+ * Fallbacks: built-in z-ai TTS, then Deepgram Aura-2 when configured.
  * The frontend splits longer text and queues the chunks client-side.
  */
 export async function POST(req: Request) {
