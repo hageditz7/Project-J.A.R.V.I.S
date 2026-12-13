@@ -4,6 +4,7 @@ import ZAI from "z-ai-web-dev-sdk";
 import { AuthError, requireUser } from "@/lib/auth";
 import { DEFAULT_TTS_VOICE, isSupportedTtsVoice } from "@/lib/types";
 import { deepgramSpeakWav } from "@/lib/deepgram";
+import { speakableText } from "@/lib/speech-text";
 
 const ttsSchema = z.object({
   text: z
@@ -59,14 +60,19 @@ export async function POST(req: Request) {
     }
 
     const { text, speed, voice } = result.data;
+    const speechText = speakableText(text);
+    if (!speechText) {
+      return NextResponse.json({ error: "No speakable text was provided" }, { status: 400 });
+    }
     const zaiVoice = isSupportedTtsVoice(voice) ? voice : DEFAULT_TTS_VOICE;
 
-    // ---- Fish Audio TTS (preferred when the user adds FISH_API_KEY) ----
+    // ---- Fish Audio TTS (primary voice engine) ----
     if (process.env.FISH_API_KEY) {
       try {
-        const fishPayload: { text: string; format: string; reference_id?: string } = {
-          text,
+        const fishPayload: { text: string; format: string; language: string; reference_id?: string } = {
+          text: speechText,
           format: "mp3",
+          language: "en",
         };
         if (process.env.FISH_TTS_REFERENCE_ID) {
           fishPayload.reference_id = process.env.FISH_TTS_REFERENCE_ID;
@@ -80,15 +86,16 @@ export async function POST(req: Request) {
           },
           body: JSON.stringify(fishPayload),
           cache: "no-store",
+          signal: AbortSignal.timeout(25_000),
         });
         if (fish.ok) {
-          const audio = await fish.arrayBuffer();
-          if (audio.byteLength > 0) {
-            return new Response(audio, {
+          if (fish.body) {
+            return new Response(fish.body, {
               status: 200,
               headers: {
                 "Content-Type": fish.headers.get("content-type") || "audio/mpeg",
                 "X-Voice-Engine": "fish-audio",
+                "X-Fish-Model": process.env.FISH_TTS_MODEL || "s3-pro-free",
                 "Cache-Control": "no-store",
               },
             });
@@ -106,7 +113,7 @@ export async function POST(req: Request) {
     try {
       const zai = await ZAI.create();
       const response: Response = await zai.audio.tts.create({
-        input: text,
+        input: speechText,
         voice: zaiVoice,
         speed,
         response_format: "wav",
@@ -130,7 +137,7 @@ export async function POST(req: Request) {
     if (process.env.DEEPGRAM_API_KEY) {
       try {
         const wav = await deepgramSpeakWav(
-          text,
+          speechText,
           AURA_FALLBACK[zaiVoice] ?? "aura-2-orion-en",
         );
         if (wav) {
