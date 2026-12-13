@@ -87,6 +87,12 @@ export async function speakBrowserText(
       cache: "no-store",
     });
     if (response.ok) {
+      const engine = response.headers.get("X-Voice-Engine");
+      if (engine && engine !== "fish-audio") {
+        console.warn(`[voice] Fish Audio unavailable; fallback engine active: ${engine}`);
+      } else if (engine === "fish-audio") {
+        console.info("[voice] Fish Audio is speaking.");
+      }
       const blob = await response.blob();
       if (blob.size > 0 && !signal?.aborted) {
         await playAudioBlob(blob, signal);
