@@ -29,15 +29,33 @@ export async function getSessionUser() {
         : null;
   const name = metadataName?.trim() || (isGuest ? "Guest" : email.split("@")[0]);
 
-  return db.user.upsert({
-    where: { id: authUser.id },
-    create: {
+  // Older JARVIS accounts may already have this email under a locally
+  // generated Prisma ID. Match by either stable Supabase ID or unique email
+  // before creating; otherwise an ID-based upsert can collide on User.email.
+  const existingUser = await db.user.findFirst({
+    where: {
+      OR: [{ id: authUser.id }, { email }],
+    },
+    select: { id: true },
+  });
+
+  if (existingUser) {
+    // Keep the existing Prisma ID so conversations and other related records
+    // remain attached to the account. Supabase remains the source of identity.
+    return db.user.update({
+      where: { id: existingUser.id },
+      data: { email, name },
+      include: { preferences: true },
+    });
+  }
+
+  return db.user.create({
+    data: {
       id: authUser.id,
       email,
       name,
       passwordHash: "managed-by-supabase-auth",
     },
-    update: { email, name },
     include: { preferences: true },
   });
 }
