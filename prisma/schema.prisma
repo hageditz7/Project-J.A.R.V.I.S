@@ -7,8 +7,11 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DIRECT_URL")
+  provider  = "postgresql"
+  // Vercel's Supabase integration supplies this transaction-pooler URL.
+  url       = env("PROJECT_JAVRIS_POSTGRES_PRISMA_URL")
+  // Keep schema administration and migrations on the non-pooled connection.
+  directUrl = env("PROJECT_JAVRIS_POSTGRES_URL_NON_POOLING")
 }
 
 model User {
@@ -63,7 +66,7 @@ model Message {
   role           String // "user" | "assistant"
   content        String
   meta           String? // JSON: { workflowId?, simulated?, voice? }
-  createdAt      DateTime @default(now())
+  createdAt      DateTime     @default(now())
 }
 
 model Memory {
