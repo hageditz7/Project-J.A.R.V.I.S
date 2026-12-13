@@ -3,12 +3,19 @@ import { cookies } from "next/headers";
 
 /** Supabase Auth client for Route Handlers and Server Components. */
 export async function createSupabaseServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // Prefer the variables synced by the connected Supabase integration.
+  // Keep legacy names as a fallback so existing local setups still work.
+  const url =
+    process.env.NEXT_PUBLIC_PROJECT_JAVRIS_SUPABASE_URL ??
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey =
+    process.env.NEXT_PUBLIC_PROJECT_JAVRIS_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_PROJECT_JAVRIS_SUPABASE_ANON_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
     throw new Error(
-      "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel."
+      "Supabase is not configured. Connect the Supabase integration or set NEXT_PUBLIC_PROJECT_JAVRIS_SUPABASE_URL and NEXT_PUBLIC_PROJECT_JAVRIS_SUPABASE_PUBLISHABLE_KEY in Vercel."
     );
   }
 
