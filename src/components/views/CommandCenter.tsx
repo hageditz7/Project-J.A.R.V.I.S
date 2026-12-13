@@ -218,18 +218,54 @@ export default function CommandCenter() {
       if (!text || streamingRef.current) return;
       primeSpeechAudio();
 
-      // Natural-language appearance commands are handled locally and instantly.
+      // Handle appearance commands locally and acknowledge them in JARVIS's voice.
       const seriousMode = /\b(serious mode|serious|stealth mode|red alert mode)\b/i.test(text);
       const coolMode = /\b(cooler jarvis|cool mode|avengers mode|arc reactor mode|blue mode)\b/i.test(text);
-      if (seriousMode) {
-        useJarvisStore.getState().setTheme("red");
-        toast.info("Serious mode engaged.");
-      } else if (coolMode) {
-        useJarvisStore.getState().setTheme("blue");
-        toast.info("Arc Reactor mode engaged.");
-      } else if (/\b(classic mode|iron man mode|gold mode|orange mode)\b/i.test(text)) {
-        useJarvisStore.getState().setTheme("orange");
-        toast.info("Classic JARVIS theme restored.");
+      const classicMode = /\b(classic mode|iron man mode|gold mode|orange mode)\b/i.test(text);
+      const modeReply = seriousMode
+        ? "Switching to serious mode, sir."
+        : coolMode
+          ? "Engaging Arc Reactor mode, sir."
+          : classicMode
+            ? "Restoring the classic JARVIS theme, sir."
+            : null;
+
+      if (modeReply) {
+        useJarvisStore.getState().setTheme(seriousMode ? "red" : coolMode ? "blue" : "orange");
+        toast.info(modeReply);
+        setInput("");
+        setTranscriptOpen(true);
+        const timestamp = new Date().toISOString();
+        setMessages((current) => [
+          ...current,
+          {
+            id: `local-u-${Date.now()}`,
+            local: true,
+            role: "user",
+            content: text,
+            meta: viaVoice ? { voice: true, live: viaVoice === "live" } : null,
+            createdAt: timestamp,
+          },
+          {
+            id: `local-a-${Date.now() + 1}`,
+            local: true,
+            role: "assistant",
+            content: modeReply,
+            meta: null,
+            createdAt: timestamp,
+          },
+        ]);
+        setJarvisState("speaking");
+        if (viaVoice === "live") {
+          live.speak(modeReply);
+          void live.waitUntilSpoken().then(() => setJarvisState("listening"));
+        } else if (preferences?.voiceEnabled !== false) {
+          void voice.speak(modeReply, preferences?.voiceRate ?? 1, selectedVoiceRef.current)
+            .then(() => setJarvisState("idle"));
+        } else {
+          setJarvisState("idle");
+        }
+        return;
       }
 
       // Route simple "show/open/display a model" commands to the local 3D stage.
